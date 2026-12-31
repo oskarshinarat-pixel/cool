@@ -1,0 +1,42 @@
+name: GA-data (förregistrering 7)
+# Körs bara när du själv skapar eller ändrar filen kor.txt i grenen ga-data (eller trycker "Run workflow").
+on:
+  workflow_dispatch:
+  push:
+    branches: [ga-data]
+    paths: ['kor.txt']
+permissions:
+  contents: write
+concurrency:
+  group: ga-data
+  cancel-in-progress: false
+jobs:
+  kor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ga-data
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Installera paket
+        run: pip install pandas numpy requests yfinance
+      - name: Hämta offentlig data från SEC och GitHub
+        env:
+          SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
+        run: python scripts/ga_hamta_sec.py 2>&1 | tee logg_sec.txt
+      - name: Kör testet (kurser från Yahoo sparas inte)
+        run: python scripts/ga_backtest.py 2>&1 | tee logg_backtest.txt
+      - name: Spara resultat i grenen
+        if: always()
+        run: |
+          mkdir -p results
+          mv logg_*.txt results/ 2>/dev/null || true
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data results 2>/dev/null || true
+          git commit -m "GA-data: resultat från körning ${{ github.run_number }}" || echo "inget nytt att spara"
+          git pull --rebase origin ga-data || true
+          git push origin HEAD:ga-data

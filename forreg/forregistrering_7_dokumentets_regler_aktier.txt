@@ -1,0 +1,38 @@
+FÖRREGISTRERING 7 – dokumentets köp- och säljregler testade på enskilda aktier (S&P 500)
+Skriven 2026-12-31 innan någon data för testet har hämtats. Commit-tiden i GitHub visar när den skrevs.
+
+SYFTE
+Testa reglerna i GA-dokumentets avsnitt 3.1 så nära som möjligt med gratis data:
+köp när kvartalsrapportens intäkt överträffar förväntan, sälj innan nästa rapport, stop-loss -15 %.
+
+DATA
+- Urval: S&P 500-bolag vid varje tidpunkt (fja05680/sp500 på GitHub). Ett köp får bara göras om aktien ingår i
+  S&P 500 den dagen. Kortnamn kopplas till SEC:s bolagsnummer (CIK) med SEC:s company_tickers.json.
+- Rapporttider: SEC 8-K med punkt 2.02 (Results of Operations) och tidsstämpeln acceptanceDateTime (New York-tid).
+- Intäkt: SEC:s XBRL-data (10-Q och 10-K), kvartalsvärden på tre månader; fjärde kvartalet = helår minus nio månader.
+- Kurser: dagliga kurser från Yahoo Finance (öppning, lägsta, stängning, justerad stängning).
+  BEGRÄNSNING: bolag som har avnoterats saknas hos Yahoo (överlevnadsbias). Därför jämförs strategin också
+  med ett likaviktat snitt av alla urvalets aktier som har kursdata (samma bias), se beslutsregeln.
+- Ett kortnamn används inte om Yahoos kurshistorik börjar mer än 30 dagar efter att aktien kom in i S&P 500
+  (tecken på att kortnamnet nu tillhör ett annat bolag).
+
+REGLER (huvudtest, exakt dokumentets regler utom analytikernas förväntan)
+- Förväntad intäkt = intäkten samma kvartal året innan + genomsnittlig sådan årsförändring under de 8 föregående
+  kvartalen (Jegadeesh och Livnat 2006). Överraskning = (faktisk - förväntad) / standardavvikelsen för de 8 förändringarna.
+- Köp om överraskningen > 0, vid öppningen samma dag om rapporten kom före 09:30, annars vid nästa dags öppning.
+- Sälj vid stängning sista handelsdagen före nästa 8-K 2.02 (kommer nästa rapport efter 16:00 säljs vid stängning samma dag),
+  eller efter högst 100 handelsdagar om ingen ny rapport kommer.
+- Stop-loss: om dagens lägsta kurs är högst 85 % av köpkursen säljs aktien till det lägsta av öppningskursen och 85 % av köpkursen.
+- Portfölj: lika vikt mellan alla öppna positioner, varje dag. Kostnad 0,1 % vid köp och 0,1 % vid sälj.
+- Period: köp från 2012-01-01 till 2025-12-31.
+
+BESLUTSREGEL
+Godkänt bara om månadsöveravkastningen är positiv med Newey-West-t > 2 (6 laggar) BÅDE mot hela USA-marknaden
+(Ken French) OCH mot det likaviktade snittet av urvalets aktier (som har samma överlevnadsbias).
+
+SEKUNDÄRT (avgör inget)
+- Walk-forward som i dokumentet: Θ = tröskel {0; 0,5; 1,0 standardavvikelser} x stop-loss {-10 %, -15 %, -20 %, ingen},
+  träning 36 månader, test 12 månader, f = Sharpekvot. WFE, Deflated Sharpe över de 12 valen.
+- Redovisas alltid: år för år, andel år som slår index, utan de fem bästa åren, Monte Carlo (parametrisk 10 000 och
+  blockbootstrap), andel affärer som stoppas ut, genomsnittlig innehavstid, antal affärer, andel bolag som saknar data,
+  jämförelse med Nasdaq Composite.
