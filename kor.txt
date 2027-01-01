@@ -1,2 +1,3 @@
 Körning startad 2027-01-01 på begäran av Oskar.
 Körning 2 startad 2027-01-01: SEC-datan finns nu i data/ (se forreg/tillagg_7a_genomforande.txt).
+Körning 3 startad 2027-01-01: samma regler, lägger bara till results/koncentration.json.
