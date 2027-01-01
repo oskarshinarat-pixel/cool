@@ -82,7 +82,7 @@ def main():
         gaap = (cf or {}).get("facts", {}).get("us-gaap", {})
         for tag in REV_TAGS:
             for u in gaap.get(tag, {}).get("units", {}).get("USD", []):
-                if u.get("form") in ("10-Q", "10-K") and u.get("start") and u.get("end") >= START:
+                if u.get("form") in ("10-Q", "10-K") and u.get("start") and (u.get("end") or "") >= START:
                     rev_rows.append([cik, tag, u["start"], u["end"], u["val"], u.get("fp"), u.get("form"), u.get("filed")])
         if k % 50 == 0: print(f"  {k}/{len(mapped)} {t}: händelser {len(ev_rows)}, intäktsrader {len(rev_rows)}", flush=True)
 
@@ -99,4 +99,11 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except BaseException as e:
+        import traceback
+        diag["avbrott"] = f"{type(e).__name__}: {e}"; diag["traceback"] = traceback.format_exc()[-3000:]
+        diag["fel"] = diag.get("fel", [])[:200]
+        json.dump(diag, open(f"{OUT}/sec_diagnostik.json", "w"), indent=1)
+        raise

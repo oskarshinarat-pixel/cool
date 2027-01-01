@@ -81,6 +81,13 @@ def surprises(qs):
 
 
 # ---------------------------------------------------------------- kurser
+def _naive(sub):
+    idx = pd.DatetimeIndex(sub.index)
+    if idx.tz is not None: idx = idx.tz_convert("America/New_York").tz_localize(None)
+    sub = sub.copy(); sub.index = idx.normalize()
+    return sub[~sub.index.duplicated()]
+
+
 def fetch_prices(tickers):
     px = {}
     try:
@@ -99,6 +106,7 @@ def fetch_prices(tickers):
                 try:
                     sub = d[t] if isinstance(d.columns, pd.MultiIndex) else d
                     sub = sub[["Open", "Low", "Close", "Adj Close"]].dropna()
+                    sub = _naive(sub)
                     if len(sub) > 20: px[t] = sub
                 except Exception:
                     pass
@@ -120,7 +128,7 @@ def fetch_prices(tickers):
                 idx = pd.to_datetime(res["timestamp"], unit="s", utc=True).tz_convert("America/New_York").normalize().tz_localize(None)
                 sub = pd.DataFrame({"Open": q["open"], "Low": q["low"], "Close": q["close"],
                                     "Adj Close": res["indicators"]["adjclose"][0]["adjclose"]}, index=idx).dropna()
-                if len(sub) > 20: px[t] = sub
+                if len(sub) > 20: px[t] = _naive(sub)
                 time.sleep(0.3)
             except Exception:
                 pass
@@ -270,4 +278,10 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except BaseException as e:
+        import traceback
+        diag["avbrott"] = f"{type(e).__name__}: {e}"; diag["traceback"] = traceback.format_exc()[-3000:]
+        json.dump(diag, open(f"{RES}/diagnostik.json", "w"), indent=1, default=str)
+        raise
