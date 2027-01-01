@@ -1,3 +1,1 @@
-kortnamn i S&P 500 sedan 2011-06: 845
-kopplade till CIK: 0
-SEC svarade inte (kontrollera User-Agent, se data/sec_diagnostik.json)
+SEC-datan finns redan i data/ (hämtad via webbläsaren eftersom SEC nekade GitHub), hoppar över hämtningen.

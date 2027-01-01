@@ -1,22 +1,25 @@
-Traceback (most recent call last):
-  File "/home/runner/work/cool/cool/scripts/ga_backtest.py", line 282, in <module>
-    main()
-  File "/home/runner/work/cool/cool/scripts/ga_backtest.py", line 177, in main
-    ev = pd.read_csv(f"{DATA}/sec_8k_202.csv", dtype={"acceptance": str})
-         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/pandas/io/parsers/readers.py", line 1876, in read_csv
-    return _read(filepath_or_buffer, kwds)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/pandas/io/parsers/readers.py", line 425, in _read
-    parser = TextFileReader(filepath_or_buffer, **kwds)
-             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/pandas/io/parsers/readers.py", line 2731, in __init__
-    self._engine = self._make_engine(f, self.engine)
-                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/pandas/io/parsers/readers.py", line 2998, in _make_engine
-    self.handles = get_handle(
-                   ^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/pandas/io/common.py", line 954, in get_handle
-    handle = open(handle, ioargs.mode)
-             ^^^^^^^^^^^^^^^^^^^^^^^^^
-FileNotFoundError: [Errno 2] No such file or directory: 'data/sec_8k_202.csv'
+  kurser: 40/590 hämtade, 40 med data
+$APC: Data doesn't exist for startDate = 1306900800, endDate = 1768021200
+
+1 Failed download:
+['APC']: Data doesn't exist for startDate = 1306900800, endDate = 1768021200
+  kurser: 80/590 hämtade, 79 med data
+  kurser: 120/590 hämtade, 119 med data
+  kurser: 160/590 hämtade, 159 med data
+  kurser: 200/590 hämtade, 199 med data
+  kurser: 240/590 hämtade, 239 med data
+  kurser: 280/590 hämtade, 279 med data
+  kurser: 320/590 hämtade, 319 med data
+$LIFE: Data doesn't exist for startDate = 1306900800, endDate = 1768021200
+
+1 Failed download:
+['LIFE']: Data doesn't exist for startDate = 1306900800, endDate = 1768021200
+  kurser: 360/590 hämtade, 358 med data
+  kurser: 400/590 hämtade, 398 med data
+  kurser: 440/590 hämtade, 438 med data
+  kurser: 480/590 hämtade, 478 med data
+  kurser: 520/590 hämtade, 518 med data
+  kurser: 560/590 hämtade, 558 med data
+  kurser: 590/590 hämtade, 588 med data
+klart: {'bolag': 599, 'tidszon_tolkad_som': 'UTC omräknad till New York', 'bolag_med_overraskningar': 577, 'kopplade_rapporter': 25879, 'rapporter_borttagna_sen_siffra': 870, 'mojliga_affarer': 19269, 'bortfall': {'ej_med_i_sp500': 5906, 'kurs_saknas': 0, 'utanfor_period': 12, 'nasta_rapport_fore_kop': 182}, 'andel_sp500_aktier_med_kursdata_snitt': 0.7981103766970172}
+huvudtest: {'affarer': 9800, 'andel_stoppade': 0.17612244897959184, 'snitt_innehav_dagar': 54.377755102040815, 'snitt_affar': 0.02114016816654747, 'median_affar': 0.020457261679780014, 'andel_vinstaffarer': 0.5735714285714286, 'snitt_antal_innehav': 152.2577142857143, 'andel_innehav_under_10_dagar': 0.03989795918367347}

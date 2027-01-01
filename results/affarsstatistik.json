@@ -1,0 +1,122 @@
+{
+ "s_0.0_10": {
+  "affarer": 9800,
+  "andel_stoppade": 0.33224489795918366,
+  "snitt_innehav_dagar": 47.72326530612245,
+  "snitt_affar": 0.017142436740316205,
+  "median_affar": 0.008676421927075184,
+  "andel_vinstaffarer": 0.5245918367346939,
+  "snitt_antal_innehav": 133.62514285714286,
+  "andel_innehav_under_10_dagar": 0.10122448979591837
+ },
+ "s_0.0_15": {
+  "affarer": 9800,
+  "andel_stoppade": 0.17612244897959184,
+  "snitt_innehav_dagar": 54.377755102040815,
+  "snitt_affar": 0.02114016816654747,
+  "median_affar": 0.020457261679780014,
+  "andel_vinstaffarer": 0.5735714285714286,
+  "snitt_antal_innehav": 152.2577142857143,
+  "andel_innehav_under_10_dagar": 0.03989795918367347
+ },
+ "s_0.0_20": {
+  "affarer": 9800,
+  "andel_stoppade": 0.09020408163265306,
+  "snitt_innehav_dagar": 57.38438775510204,
+  "snitt_affar": 0.024024862001557977,
+  "median_affar": 0.02336935301344245,
+  "andel_vinstaffarer": 0.5893877551020408,
+  "snitt_antal_innehav": 160.6762857142857,
+  "andel_innehav_under_10_dagar": 0.024183673469387754
+ },
+ "s_0.0_ingen": {
+  "affarer": 9800,
+  "andel_stoppade": 0.0,
+  "snitt_innehav_dagar": 59.83265306122449,
+  "snitt_affar": 0.02768205705969301,
+  "median_affar": 0.02461440968500528,
+  "andel_vinstaffarer": 0.5957142857142858,
+  "snitt_antal_innehav": 167.53142857142856,
+  "andel_innehav_under_10_dagar": 0.018979591836734692
+ },
+ "s_0.5_10": {
+  "affarer": 7236,
+  "andel_stoppade": 0.3389994472084024,
+  "snitt_innehav_dagar": 47.566196793808736,
+  "snitt_affar": 0.016871279204729157,
+  "median_affar": 0.007170046635906813,
+  "andel_vinstaffarer": 0.5196241017136539,
+  "snitt_antal_innehav": 98.56500572737686,
+  "andel_innehav_under_10_dagar": 0.10240464344941957
+ },
+ "s_0.5_15": {
+  "affarer": 7236,
+  "andel_stoppade": 0.17979546710889993,
+  "snitt_innehav_dagar": 54.377694859038144,
+  "snitt_affar": 0.02098471373459764,
+  "median_affar": 0.019493813749998368,
+  "andel_vinstaffarer": 0.5697899391929243,
+  "snitt_antal_innehav": 112.6795532646048,
+  "andel_innehav_under_10_dagar": 0.03897180762852405
+ },
+ "s_0.5_20": {
+  "affarer": 7236,
+  "andel_stoppade": 0.09079601990049752,
+  "snitt_innehav_dagar": 57.47014925373134,
+  "snitt_affar": 0.02440532690125059,
+  "median_affar": 0.02239687178041505,
+  "andel_vinstaffarer": 0.5862354892205639,
+  "snitt_antal_innehav": 119.08762886597938,
+  "andel_innehav_under_10_dagar": 0.0236318407960199
+ },
+ "s_0.5_ingen": {
+  "affarer": 7236,
+  "andel_stoppade": 0.0,
+  "snitt_innehav_dagar": 59.90091210613598,
+  "snitt_affar": 0.027917245388585823,
+  "median_affar": 0.023816049313308274,
+  "andel_vinstaffarer": 0.5927307904919845,
+  "snitt_antal_innehav": 124.12457044673539,
+  "andel_innehav_under_10_dagar": 0.019071310116086235
+ },
+ "s_1.0_10": {
+  "affarer": 4842,
+  "andel_stoppade": 0.33209417596034696,
+  "snitt_innehav_dagar": 47.611111111111114,
+  "snitt_affar": 0.01896950375731338,
+  "median_affar": 0.009276665873536594,
+  "andel_vinstaffarer": 0.5262288310615448,
+  "snitt_antal_innehav": 66.62803468208092,
+  "andel_innehav_under_10_dagar": 0.1036761668731929
+ },
+ "s_1.0_15": {
+  "affarer": 4842,
+  "andel_stoppade": 0.1718298223874432,
+  "snitt_innehav_dagar": 54.380627839735645,
+  "snitt_affar": 0.023508852101506463,
+  "median_affar": 0.021607634474945292,
+  "andel_vinstaffarer": 0.5776538620404792,
+  "snitt_antal_innehav": 75.83842165898618,
+  "andel_innehav_under_10_dagar": 0.042131350681536554
+ },
+ "s_1.0_20": {
+  "affarer": 4842,
+  "andel_stoppade": 0.08529533250722841,
+  "snitt_innehav_dagar": 57.377942998760844,
+  "snitt_affar": 0.0272575653181425,
+  "median_affar": 0.024929297835879827,
+  "andel_vinstaffarer": 0.5954151177199505,
+  "snitt_antal_innehav": 80.0184331797235,
+  "andel_innehav_under_10_dagar": 0.025196199917389507
+ },
+ "s_1.0_ingen": {
+  "affarer": 4842,
+  "andel_stoppade": 0.0,
+  "snitt_innehav_dagar": 59.69000413052458,
+  "snitt_affar": 0.03071237539616724,
+  "median_affar": 0.02574145046777543,
+  "andel_vinstaffarer": 0.6014043783560512,
+  "snitt_antal_innehav": 83.2427995391705,
+  "andel_innehav_under_10_dagar": 0.0214787277984304
+ }
+}
