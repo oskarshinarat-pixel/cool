@@ -145,8 +145,31 @@ def fetch_prices(tickers):
 
 
 # ---------------------------------------------------------------- simulering
-def simulate(trades, cal_n, thr, stop):
-    ssum = np.zeros(cal_n); cnt = np.zeros(cal_n); n = stopped = 0; hold = []; tret = []
+def concentration(trades, cal_n, thr, stop, years):
+    """Hur mycket av portföljens avkastning kommer från några få affärer? (redovisning, påverkar inget test)
+    Bidrag per affär = summan av dess dagliga avkastning delad med antalet öppna positioner samma dag."""
+    port, st, parts = simulate(trades, cal_n, thr, stop, keep=True)
+    cnt = st.pop("_cnt"); contrib = np.array([float(np.sum(r / cnt[e:e + len(r)])) for e, r, _ in parts])
+    tret = np.array([float(np.prod(1 + r) - 1) for _, r, _ in parts])
+    order = np.argsort(-contrib); tot = float(contrib.sum()); n = len(contrib)
+    share = lambda k: float(contrib[order[:k]].sum() / tot) if tot and k else None
+    out = dict(affarer=n, summa_bidrag=tot, andel_fran_10_basta=share(10), andel_fran_basta_1pct=share(max(1, n // 100)),
+               andel_fran_basta_5pct=share(max(1, n // 20)), andel_fran_basta_10pct=share(max(1, n // 10)),
+               andel_forlustaffarer_bidrag=float(contrib[contrib < 0].sum() / tot) if tot else None,
+               affarsavkastning_percentiler={p: float(np.percentile(tret, p)) for p in (1, 5, 25, 50, 75, 95, 99)},
+               affarer_per_ar={}, vinstandel_per_ar={})
+    ent = [years[e] for e, _, _ in parts]
+    for y in sorted(set(ent)):
+        m = np.array([x == y for x in ent]); out["affarer_per_ar"][y] = int(m.sum()); out["vinstandel_per_ar"][y] = float(np.mean(tret[m] > 0))
+    drop1 = set(order[:max(1, n // 100)].tolist()); drop10 = set(order[:10].tolist())
+    sel = [t for t in trades if t["s"] > thr]
+    p_utan1, _ = simulate([t for i, t in enumerate(sel) if i not in drop1], cal_n, thr, stop)
+    p_utan10, _ = simulate([t for i, t in enumerate(sel) if i not in drop10], cal_n, thr, stop)
+    return out, p_utan1, p_utan10
+
+
+def simulate(trades, cal_n, thr, stop, keep=False):
+    ssum = np.zeros(cal_n); cnt = np.zeros(cal_n); n = stopped = 0; hold = []; tret = []; parts = []
     for tr in trades:
         if tr["s"] <= thr: continue
         e, x, O, L, C, AC = tr["e"], tr["x"], tr["O"], tr["L"], tr["C"], tr["AC"]
@@ -163,11 +186,15 @@ def simulate(trades, cal_n, thr, stop):
         r = r[:end + 1].copy(); r[0] -= COST; r[-1] -= COST
         ssum[e:e + end + 1] += r; cnt[e:e + end + 1] += 1
         n += 1; hold.append(end + 1); tret.append(float(np.prod(1 + r) - 1))
+        if keep: parts.append((e, r, tr["t"]))
     port = np.where(cnt > 0, ssum / np.maximum(cnt, 1), 0.0)
     stats = dict(affarer=n, andel_stoppade=stopped / n if n else None, snitt_innehav_dagar=float(np.mean(hold)) if hold else None,
                  snitt_affar=float(np.mean(tret)) if tret else None, median_affar=float(np.median(tret)) if tret else None,
                  andel_vinstaffarer=float(np.mean(np.array(tret) > 0)) if tret else None, snitt_antal_innehav=float(cnt[cnt > 0].mean()) if (cnt > 0).any() else None,
                  andel_innehav_under_10_dagar=float(np.mean(np.array(hold) < 10)) if hold else None)
+    if keep:
+        stats["_cnt"] = cnt
+        return port, stats, parts
     return port, stats
 
 
@@ -278,6 +305,12 @@ def main():
         for stop in STOPS:
             name = f"s_{thr}_{'ingen' if stop is None else int(stop * 100)}"
             cols[name], stats[name] = simulate(trades, cal_n, thr, stop)
+    # redovisning (påverkar inget test): hur mycket kommer från några få affärer? Huvudregeln och samma regel utan stop-loss
+    years = [d[:4] for d in cal_str]; konc = {}
+    for thr, stop in (MAIN, (MAIN[0], None)):
+        name = f"s_{thr}_{'ingen' if stop is None else int(stop * 100)}"
+        konc[name], cols[name + "_utan_basta_1pct"], cols[name + "_utan_10_basta"] = concentration(trades, cal_n, thr, stop, years)
+    json.dump(konc, open(f"{RES}/koncentration.json", "w"), indent=1)
     D = pd.DataFrame(cols, index=pd.DatetimeIndex(cal))
     D = D[D.index >= pd.Timestamp(ENTRY_FROM)]
     M = (1 + D).groupby(D.index.to_period("M")).prod() - 1
