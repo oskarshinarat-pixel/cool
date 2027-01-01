@@ -1,0 +1,50 @@
+TILLÄGG 7a till förregistrering 7 – hur datan hämtades och tolkas
+Skrivet 2027-01-01, innan någon kurs har hämtats och innan någon avkastning för testet har räknats.
+Köp- och säljreglerna, perioden och beslutsregeln i förregistrering 7 är oförändrade.
+
+1. VARFÖR ETT TILLÄGG
+Körning 1 på GitHub (2027-01-01) stoppades eftersom SEC nekade GitHubs servrar (HTTP 403). Inga kurser
+hämtades och ingen avkastning räknades (results/diagnostik.json från körning 1 visar att skriptet avbröts
+när SEC-filerna saknades).
+
+2. SEC-DATAN HÄMTADES VIA WEBBLÄSAREN
+Samma källor som i förregistreringen (data.sec.gov: submissions för 8-K och XBRL companyconcept för intäkter),
+men hämtade via webbläsaren och sparade i repot:
+- data/sec_koppling.csv: kortnamn -> CIK enligt SEC:s company_tickers.json. 603 av 845 kortnamn (599 bolag)
+  kunde kopplas. Filen innehåller bara nuvarande kortnamn, så bolag som har försvunnit saknas. Det förstärker
+  den överlevnadsbias som redan beskrivs i förregistreringen.
+- data/sec_8k_202.csv: 38 670 8-K med punkt 2.02 (inlämnade 2009-01-06 till 2026-01-30) för 589 bolag.
+- data/sec_intakter.csv: 69 005 intäktsvärden för 590 bolag från 10-Q och 10-K (perioder på 3, 9 och
+  12 månader), det först inlämnade värdet för varje tagg och period.
+
+3. TIDSZON
+acceptanceDateTime är UTC, inte New York-tid som förregistreringen angav. Belägg: klockslagen toppar
+kl. 10-13 och 20-21 UTC, det vill säga kl. 6-9 och 16-17 i New York, när bolag normalt släpper rapporter.
+Tiderna räknas om till New York-tid innan reglerna om köptid (före/efter 09:30) och säljtid (före/efter 16:00)
+används. Skriptet kontrollerar tolkningen automatiskt och skriver den i diagnostik.json.
+
+4. POINT-IN-TIME FÖR INTÄKTERNA
+Den första hämtningen sparade för varje period den högst prioriterade taggen, även när den taggen lämnades in
+senare (till exempel när bolag bytte tagg vid ASC 606 år 2018). En kontroll utan kurser visade att 11,5 % av
+signalerna 2012-2025 (36-53 % åren 2017-2018) då byggde på minst en siffra som lämnades in mer än 60 dagar
+efter rapportdagen, alltså en siffra som inte fanns när köpet skulle ha gjorts. Därför hämtades intäkterna om.
+För varje period används nu det först inlämnade värdet; taggordningen avgör bara mellan taggar som lämnades
+in samma dag. 580 av 51 200 perioder (1,1 %) fick då ett annat värde, 241 av dem med mer än 5 % skillnad.
+
+5. NY DATAKONTROLL (POINT-IN-TIME)
+En signal används inte om någon av de siffror den bygger på (kvartalet, samma kvartal året innan och de åtta
+årsförändringarna, upp till 13 kvartal) lämnades in mer än 60 dagar efter 8-K-rapporten. Det tar bort
+611 av 20 216 möjliga signaler 2012-2025 (3,0 %). Antalet skrivs i diagnostik.json.
+
+6. ÖVRIGT
+- Har ett bolag flera kortnamn används det som har funnits längst i S&P 500 (oförändrat från koden i
+  förregistreringens commit).
+- Kontroll mot kända siffror: kvartalsintäkterna för Apple (kvartal som slutade 2023-09-30, 2023-12-30 och
+  2024-09-28), Microsoft (2023-12-31 och 2024-06-30) och Amazon (2023-12-31) stämmer exakt med bolagens rapporter.
+- Täckning före kurser: 577 av 599 bolag har minst en överraskning. Efter punkt 5 finns 19 605 signaler
+  2012-2025 där aktien ingick i S&P 500 på rapportdagen (661 år 2012, 1 794 år 2025); 50,8 % av dem är positiva.
+- Skriptet redovisar också andelen innehav kortare än 10 handelsdagar (till exempel när ett bolag lämnar en
+  preliminär 8-K 2.02 före den ordinarie rapporten). Regeln "sälj före nästa 8-K 2.02" följs ändå exakt
+  som den är förregistrerad.
+- Syntetiskt test av koden (påhittad data, ingen nätåtkomst): härledning av fjärde kvartalet, överraskningen,
+  regeln om först inlämnat värde och 60-dagarsregeln ger exakt de värden som räknats ut för hand.

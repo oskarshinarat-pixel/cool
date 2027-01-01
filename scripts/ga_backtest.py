@@ -35,33 +35,40 @@ def load_members():
 
 
 # ---------------------------------------------------------------- intäkter -> kvartal -> överraskning
+LATE_DAYS = 60   # tillägg 7a: en signal används inte om någon av dess siffror lämnades in mer än 60 dagar efter rapporten
+
+
 def quarters_for(df):
-    """df: rader för ett bolag. Returnerar sorterad lista [(slutdatum, intäkt)] med tremånadersvärden."""
+    """df: rader för ett bolag. Returnerar sorterad lista [(slutdatum, intäkt, inlämningsdatum)] med tremånadersvärden.
+    Tillägg 7a: för varje period används det först inlämnade värdet (point-in-time); taggordningen avgör bara
+    mellan taggar som lämnades in samma dag. Inlämningsdatum för ett härlett fjärde kvartal = det senaste av delarna."""
     pri = {t: i for i, t in enumerate(["Revenues", "RevenueFromContractWithCustomerExcludingAssessedTax", "SalesRevenueNet",
                                        "RevenueFromContractWithCustomerIncludingAssessedTax", "SalesRevenueGoodsNet",
                                        "SalesRevenueServicesNet", "RevenuesNetOfInterestExpense"])}
-    df = df.assign(p=df["tag"].map(pri), s=pd.to_datetime(df["start"]), e=pd.to_datetime(df["end"]))
+    df = df.assign(p=df["tag"].map(pri), s=pd.to_datetime(df["start"]), e=pd.to_datetime(df["end"]), f=pd.to_datetime(df["filed"]))
     df["dur"] = (df["e"] - df["s"]).dt.days
-    df = df.sort_values(["s", "e", "p", "filed"]).drop_duplicates(["s", "e"], keep="first")   # först rapporterade värdet
-    q = {r.e: float(r.val) for r in df[(df.dur >= 80) & (df.dur <= 100)].itertuples()}
+    df = df.sort_values(["s", "e", "f", "p"]).drop_duplicates(["s", "e"], keep="first")   # först inlämnade värdet
+    q = {r.e: (float(r.val), r.f) for r in df[(df.dur >= 80) & (df.dur <= 100)].itertuples()}
     ytd9 = df[(df.dur >= 260) & (df.dur <= 285)]; ann = df[(df.dur >= 350) & (df.dur <= 380)]
     for a in ann.itertuples():
         if any(abs((a.e - e).days) <= 10 for e in q): continue
         m = ytd9[(abs((ytd9.s - a.s).dt.days) <= 5) & ((a.e - ytd9.e).dt.days.between(80, 100))]
         if len(m):
-            q[a.e] = float(a.val) - float(m.iloc[0].val); continue
+            q[a.e] = (float(a.val) - float(m.iloc[0].val), max(a.f, m.iloc[0].f)); continue
         inside = sorted([e for e in q if a.s < e <= a.e - timedelta(days=80)])
-        if len(inside) == 3: q[a.e] = float(a.val) - sum(q[e] for e in inside)
+        if len(inside) == 3: q[a.e] = (float(a.val) - sum(q[e][0] for e in inside), max([a.f] + [q[e][1] for e in inside]))
     out = []
     for e in sorted(q):
         if out and (e - out[-1][0]).days < 45: continue
-        out.append((e, q[e]))
+        out.append((e, q[e][0], q[e][1]))
     return out
 
 
 def surprises(qs):
-    """Jegadeesh-Livnat: förväntan = intäkt fyra kvartal tidigare + snitt av de 8 föregående årsförändringarna."""
-    ends = [e for e, _ in qs]; vals = [v for _, v in qs]; ch = {}
+    """Jegadeesh-Livnat: förväntan = intäkt fyra kvartal tidigare + snitt av de 8 föregående årsförändringarna.
+    Returnerar {slutdatum: (överraskning, senaste inlämningsdatum bland alla siffror som använts)}."""
+    ends = [q[0] for q in qs]; vals = [q[1] for q in qs]
+    filed = [q[2] if len(q) > 2 else pd.Timestamp("1900-01-01") for q in qs]; ch = {}
     for i, e in enumerate(ends):
         for j in range(i - 1, -1, -1):
             dd = (e - ends[j]).days
@@ -76,7 +83,8 @@ def surprises(qs):
         c = np.array([ch[k][0] for k in prev]); sd = c.std(ddof=1)
         if not np.isfinite(sd) or sd <= 0: continue
         expected = vals[ch[i][1]] + c.mean()
-        out[ends[i]] = (vals[i] - expected) / sd
+        used = {i, ch[i][1]} | set(prev) | {ch[k][1] for k in prev}
+        out[ends[i]] = ((vals[i] - expected) / sd, max(filed[u] for u in used))
     return out
 
 
@@ -158,7 +166,8 @@ def simulate(trades, cal_n, thr, stop):
     port = np.where(cnt > 0, ssum / np.maximum(cnt, 1), 0.0)
     stats = dict(affarer=n, andel_stoppade=stopped / n if n else None, snitt_innehav_dagar=float(np.mean(hold)) if hold else None,
                  snitt_affar=float(np.mean(tret)) if tret else None, median_affar=float(np.median(tret)) if tret else None,
-                 andel_vinstaffarer=float(np.mean(np.array(tret) > 0)) if tret else None, snitt_antal_innehav=float(cnt[cnt > 0].mean()) if (cnt > 0).any() else None)
+                 andel_vinstaffarer=float(np.mean(np.array(tret) > 0)) if tret else None, snitt_antal_innehav=float(cnt[cnt > 0].mean()) if (cnt > 0).any() else None,
+                 andel_innehav_under_10_dagar=float(np.mean(np.array(hold) < 10)) if hold else None)
     return port, stats
 
 
@@ -193,17 +202,20 @@ def main():
     diag["bolag_med_overraskningar"] = sum(1 for v in surp.values() if v)
 
     # koppla kvartal -> första 8-K 2.02 efter kvartalsslut (inom 80 dagar)
-    reports = {}
+    reports = {}; late = 0
     for c, s in surp.items():
         E = evs.get(c, []); used = set(); lst = []
-        for qend, val in sorted(s.items()):
+        for qend, (val, fmax) in sorted(s.items()):
             k = bisect_right(E, qend + timedelta(days=1))
             while k < len(E) and E[k] in used: k += 1
             if k < len(E) and (E[k] - qend).days <= 80:
-                used.add(E[k]); lst.append((E[k], val))
+                used.add(E[k])
+                if (fmax - E[k]).days > LATE_DAYS: late += 1; continue      # siffran fanns inte vid rapporten
+                lst.append((E[k], val))
         # nästa rapport = nästa 8-K 2.02 över huvud taget (även om kvartalet saknar överraskning)
         reports[c] = (lst, E)
     diag["kopplade_rapporter"] = sum(len(v[0]) for v in reports.values())
+    diag["rapporter_borttagna_sen_siffra"] = late
 
     tickers = sorted(set(tick[c] for c in reports))
     px = fetch_prices(tickers)

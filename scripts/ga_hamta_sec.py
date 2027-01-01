@@ -38,6 +38,11 @@ def norm(t): return t.strip().upper().replace(".", "-")
 
 
 def main():
+    have = all(os.path.exists(f"{OUT}/{f}") and os.path.getsize(f"{OUT}/{f}") > 10_000
+               for f in ("sec_8k_202.csv", "sec_intakter.csv", "sec_koppling.csv", "sp500_medlemskap.csv"))
+    if have:
+        print("SEC-datan finns redan i data/ (hämtad via webbläsaren eftersom SEC nekade GitHub), hoppar över hämtningen.", flush=True)
+        return
     # 1) S&P 500-medlemskap över tid
     txt = requests.get(MEMBERS_URL, timeout=60).text
     rows = [r for r in csv.DictReader(io.StringIO(txt))]

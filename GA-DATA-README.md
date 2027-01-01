@@ -16,3 +16,11 @@ och kör testet. Inget körs förrän du själv startar det.
 
 Om SEC skulle neka anropen kan du lägga in en hemlighet med namnet `SEC_USER_AGENT`
 (Settings → Secrets and variables → Actions), till exempel `GA-studie dittnamn@example.com`.
+
+## Så gick det till (2027-01-01)
+- Körning 1 stoppades: SEC nekade GitHubs servrar (HTTP 403), så ingen kurs hämtades och ingen avkastning räknades.
+- SEC-datan hämtades i stället via webbläsaren från samma källor (data.sec.gov) och ligger nu i `data/`:
+  `sec_koppling.csv` (kortnamn → CIK), `sec_8k_202.csv` (tidpunkt för varje 8-K punkt 2.02) och
+  `sec_intakter.csv` (intäkter, det först inlämnade värdet för varje tagg och period).
+  `ga_hamta_sec.py` hoppar därför över SEC-hämtningen när filerna redan finns.
+- Hur datan tolkas beskrivs i `forreg/tillagg_7a_genomforande.txt`, skrivet innan någon avkastning räknades.
